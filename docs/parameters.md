@@ -218,7 +218,7 @@ UPDATED_AT datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTA
 可选值: true/false
 
 #### COLUMN_SUPPORT_CHARSET
-描述: 列允许的字符集白名单，不区分大小写；仅在 CHECK_COLUMN_CHARSET=true 时生效。与 TABLE_SUPPORT_CHARSET 相互独立，不限制具体排序规则。
+描述: 列允许的字符集白名单，不区分大小写；仅在 CHECK_COLUMN_CHARSET=true 时生效。与 TABLE_SUPPORT_CHARSET 相互独立，不限制具体排序规则。BINARY/VARBINARY 存储二进制字节，不受此字符集白名单限制；无需为它们添加 binary 白名单，也不应在列上指定 utf8mb4 等字符集的 COLLATE。
 默认值: []（未配置或空列表时不限制列字符集，保持原有行为）
 可选值: DB 支持的字符集名称数组
 CASE:

@@ -105,7 +105,7 @@ UPDATED_AT datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTA
 | N/A                          | BLOB,TEXT,GEOMETRY,JSON类型不能设置默认值                                                                                                       |
 | N/A                          | 检查默认值(有默认值、且不为NULL)和数据类型是否匹配;默认值是否有效，如不为datetime和timestamp类型的字段配置了`default current_timestamp`         |
 | CHECK_COLUMN_CHARSET         | 是否启用列的字符集和排序规则检查;<br>CHAR/VARCHAR/ENUM/SET 列校验字符集及排序规则匹配;<br>未启用排序规则白名单时保留两者同时指定的要求；启用后允许省略 COLLATE 或仅声明白名单中的 COLLATE |
-| COLUMN_SUPPORT_CHARSET       | 列允许的字符集白名单，不区分大小写；仅在 CHECK_COLUMN_CHARSET=true 时生效；未配置或空列表表示不限制，与 TABLE_SUPPORT_CHARSET 独立 |
+| COLUMN_SUPPORT_CHARSET       | 列允许的字符集白名单，不区分大小写；仅在 CHECK_COLUMN_CHARSET=true 时生效；未配置或空列表表示不限制，与 TABLE_SUPPORT_CHARSET 独立；BINARY/VARBINARY 二进制列不受此白名单限制 |
 | COLUMN_SUPPORT_COLLATION     | 列显式指定的排序规则白名单，含 TEXT；允许省略 COLLATE，不检查继承值；仅在 CHECK_COLUMN_CHARSET=true 时生效；未配置或空列表保留原有检查 |
 | N/A                          | 列重复定义检查                                                                                                                                  |
 

@@ -9,6 +9,7 @@ package process
 import (
 	"fmt"
 	"sqlSyntaxAudit/common/utils"
+	"strings"
 
 	"github.com/pingcap/tidb/pkg/parser/charset"
 	"github.com/pingcap/tidb/pkg/parser/mysql"
@@ -69,6 +70,15 @@ func (c *Charset) CheckColumn() error {
 		// 只限制显式 COLLATE；TEXT 同样受限，JSON/BLOB 等类型的隐式 binary 不受影响。
 		if col.CollateExplicit && len(c.SupportCollation) > 0 && !utils.IsContain(c.SupportCollation, col.Collate) {
 			return fmt.Errorf("列`%s`指定的排序规则`%s`不符合要求，可选排序规则为%s[表`%s`]", col.Column, col.Collate, c.SupportCollation, col.Table)
+		}
+		// BINARY/VARBINARY 与 CHAR/VARCHAR 共用类型码，需结合字符集识别。
+		// 二进制字节串不适用字符集白名单，也不能按文本字符集指定 COLLATE。
+		if strings.EqualFold(col.Charset, charset.CharsetBin) &&
+			(col.Tp == mysql.TypeString || col.Tp == mysql.TypeVarchar || col.Tp == mysql.TypeVarString) {
+			if col.CollateExplicit && !strings.EqualFold(col.Collate, charset.CollationBin) {
+				return fmt.Errorf("列`%s`是二进制类型，不能使用字符排序规则`%s`，请移除该列的 COLLATE[表`%s`]", col.Column, col.Collate, col.Table)
+			}
+			continue
 		}
 		if col.Tp == mysql.TypeVarchar || col.Tp == mysql.TypeVarString || col.Tp == mysql.TypeString || col.Tp == mysql.TypeEnum || col.Tp == mysql.TypeSet {
 			// 未启用排序规则白名单时保留原有配对要求。

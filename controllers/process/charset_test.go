@@ -184,6 +184,12 @@ func TestExplicitCollationWhitelist(t *testing.T) {
 		{"set", "SET('a', 'b') COLLATE utf8mb4_bin", ""},
 		{"implicit json", "JSON", ""},
 		{"implicit blob", "BLOB", ""},
+		{"binary digest", "BINARY(32) DEFAULT NULL", ""},
+		{"varbinary digest", "VARBINARY(32) DEFAULT NULL", ""},
+		{"binary with character collation", "BINARY(32) COLLATE utf8mb4_bin DEFAULT NULL", "列`address`是二进制类型"},
+		{"varbinary with character collation", "VARBINARY(32) COLLATE utf8mb4_bin DEFAULT NULL", "列`address`是二进制类型"},
+		{"text binary attribute still checks charset", "VARCHAR(50) CHARACTER SET utf8 BINARY", "列`address`指定的字符集`utf8`不符合要求"},
+		{"allowed text binary attribute", "CHAR(32) CHARACTER SET utf8mb4 BINARY", ""},
 	}
 	for _, operation := range []string{
 		"CREATE TABLE arch (address %s) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
@@ -229,6 +235,8 @@ func TestExplicitCollationWhitelist(t *testing.T) {
 			cfg.TABLE_SUPPORT_COLLATION = allowed
 			cfg.COLUMN_SUPPORT_COLLATION = allowed
 			assertCollationAudit(t, "CREATE TABLE arch (address VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci", cfg, "")
+			assertCollationAudit(t, "ALTER TABLE arch ADD COLUMN address BINARY(32) DEFAULT NULL", cfg, "")
+			assertCollationAudit(t, "ALTER TABLE arch ADD COLUMN address VARBINARY(32) DEFAULT NULL", cfg, "")
 		})
 	}
 }
@@ -244,6 +252,32 @@ func collationConfig() *config.AuditConfiguration {
 		COLUMN_SUPPORT_CHARSET:   []string{"utf8mb4"},
 		COLUMN_SUPPORT_COLLATION: []string{"utf8mb4_general_ci", "utf8mb4_bin"},
 	}
+}
+
+func TestBinaryDigestColumn(t *testing.T) {
+	sql := `CREATE TABLE t591_log.ep_build_official_origin_change_log (
+  id BIGINT NOT NULL AUTO_INCREMENT COMMENT '日志主键',
+  message_hash BINARY(32) DEFAULT NULL COMMENT '完整原始消息SHA-256二进制摘要，仅内容级去重',
+  event_type ENUM('unknown','update','delete') NOT NULL DEFAULT 'unknown' COMMENT 'unknown=未知/update/delete',
+  before_bkey CHAR(19) NOT NULL DEFAULT '' COMMENT '修改前建物编号',
+  after_bkey CHAR(19) NOT NULL DEFAULT '' COMMENT '修改后建物编号',
+  changes JSON COMMENT 'JSON Pointer、前后值、存在性和类型',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '应用执行写入时的时间，Asia/Shanghai',
+  PRIMARY KEY (id) /*T![clustered_index] CLUSTERED */,
+  UNIQUE KEY uk_message_hash (message_hash),
+  KEY idx_before_bkey_time (before_bkey, created_at),
+  KEY idx_after_bkey_time (after_bkey, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin AUTO_ID_CACHE=1 COMMENT='官方誊本原始资料修改删除历史';`
+	t.Run("digest without text collation passes charset audit", func(t *testing.T) {
+		assertCollationAudit(t, sql, collationConfig(), "")
+	})
+	t.Run("original declaration gives type specific error", func(t *testing.T) {
+		original := strings.Replace(sql, "message_hash BINARY(32)", "message_hash BINARY(32) COLLATE utf8mb4_bin", 1)
+		assertCollationAudit(t, original, collationConfig(), "列`message_hash`是二进制类型")
+	})
+	t.Run("later text column still checked", func(t *testing.T) {
+		assertCollationAudit(t, "CREATE TABLE arch (digest BINARY(32), address VARCHAR(50) CHARACTER SET utf8) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4", collationConfig(), "列`address`指定的字符集`utf8`不符合要求")
+	})
 }
 
 func assertCollationAudit(t *testing.T, sql string, cfg *config.AuditConfiguration, wantError string) {
