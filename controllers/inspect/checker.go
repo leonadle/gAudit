@@ -213,6 +213,7 @@ func (c *Checker) AlterTableStmt(stmt ast.StmtNode, kv *kv.KVCache, fingerId str
 	}
 	if c.AuditConfig.SUGGEST_RENAME_TABLE && isMySQLSuggestionTarget(kv) {
 		if suggestion := renameTableSuggestion(stmt); suggestion != "" {
+			data.Level = "WARN"
 			data.Summary = append(data.Summary, suggestion)
 		}
 	}

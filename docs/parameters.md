@@ -376,7 +376,7 @@ CASE（表和列仅允许显式指定以下两种排序规则，也允许不指�
 
 #### SUGGEST_ALTER_TABLE_ADD_INDEX
 
-默认开启，仅对 MySQL 生效。独立的 `CREATE INDEX` 语句会在 `summary` 中收到改用 `ALTER TABLE` 添加索引的建议，例如 ``ALTER TABLE `orders` ADD INDEX `idx_user_id`(`user_id`);``。建议沿用该语句原有的审核级别。在配置文件中设为 `false` 可关闭，也可以通过 `custom_audit_parameters` 对单次请求覆盖。
+默认开启，仅对 MySQL 生效。独立的 `CREATE INDEX` 语句返回 `WARN`，并在 `summary` 中提供改用 `ALTER TABLE` 添加索引的建议，例如 ``ALTER TABLE `orders` ADD INDEX `idx_user_id`(`user_id`);``。在配置文件中设为 `false` 可关闭，也可以通过 `custom_audit_parameters` 对单次请求覆盖。
 
 #### ENABLE_DROP_COLS
 描述: 是否允许DROP列
@@ -410,7 +410,7 @@ CASE（表和列仅允许显式指定以下两种排序规则，也允许不指�
 
 #### SUGGEST_RENAME_TABLE
 
-默认开启，仅对 MySQL 生效。仅包含表改名操作的 `ALTER TABLE ... RENAME TO ...` 会在 `summary` 中收到改用 `RENAME TABLE ... TO ...` 的建议。是否允许改名由 `ENABLE_RENAME_TABLE_NAME` 控制。可在配置文件或单次请求的 `custom_audit_parameters` 中设为 `false` 来关闭建议。
+默认开启，仅对 MySQL 生效。仅包含表改名操作的 `ALTER TABLE ... RENAME TO ...` 返回 `WARN`，并在 `summary` 中提供改用 `RENAME TABLE ... TO ...` 的建议。是否允许改名由 `ENABLE_RENAME_TABLE_NAME` 控制。可在配置文件或单次请求的 `custom_audit_parameters` 中设为 `false` 来关闭此项检查。
 
 建议适用于普通表。MySQL 临时表改名使用 `ALTER TABLE`。[MySQL 手册](https://dev.mysql.com/doc/refman/8.0/en/rename-table.html)
 

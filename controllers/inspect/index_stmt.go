@@ -27,6 +27,7 @@ func (c *Checker) IndexStmt(stmt ast.StmtNode, kv *kv.KVCache, fingerID string) 
 	data, mergeAlter := c.AlterTableStmt(synthetic, kv, fingerID)
 	data.Query = originalSQL
 	if createStmt, ok := stmt.(*ast.CreateIndexStmt); ok && c.AuditConfig.SUGGEST_ALTER_TABLE_ADD_INDEX && isMySQLSuggestionTarget(kv) {
+		data.Level = "WARN"
 		data.Summary = append(data.Summary, createIndexAlterSuggestion(createStmt, alterStmt))
 	}
 	return data, mergeAlter
