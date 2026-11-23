@@ -3,8 +3,10 @@ package inspect
 import (
 	"fmt"
 	"sqlSyntaxAudit/common/kv"
+	"strings"
 
 	"github.com/pingcap/tidb/pkg/parser/ast"
+	"github.com/pingcap/tidb/pkg/parser/format"
 )
 
 // IndexStmt adapts standalone CREATE/DROP INDEX statements to the existing
@@ -24,7 +26,37 @@ func (c *Checker) IndexStmt(stmt ast.StmtNode, kv *kv.KVCache, fingerID string) 
 	var synthetic ast.StmtNode = alterStmt
 	data, mergeAlter := c.AlterTableStmt(synthetic, kv, fingerID)
 	data.Query = originalSQL
+	if createStmt, ok := stmt.(*ast.CreateIndexStmt); ok && c.AuditConfig.SUGGEST_ALTER_TABLE_ADD_INDEX && isMySQLSuggestionTarget(kv) {
+		data.Summary = append(data.Summary, createIndexAlterSuggestion(createStmt, alterStmt))
+	}
 	return data, mergeAlter
+}
+
+func createIndexAlterSuggestion(stmt *ast.CreateIndexStmt, alter *ast.AlterTableStmt) string {
+	const hint = "建议用 ALTER TABLE 添加索引，并保留原有的索引类型和选项"
+	// The parser only supports ADD INDEX IF NOT EXISTS for ordinary indexes.
+	if stmt.IfNotExists && stmt.KeyType != ast.IndexKeyTypeNone {
+		return hint + "，请确认目标数据库支持对应的 IF NOT EXISTS 语法"
+	}
+	if stmt.IndexName == "" {
+		return hint
+	}
+
+	var restored strings.Builder
+	ctx := format.NewRestoreCtx(format.DefaultRestoreFlags|format.RestoreStringEscapeBackslash, &restored)
+	if err := alter.Restore(ctx); err != nil {
+		return hint
+	}
+	sql := strings.TrimSpace(restored.String())
+	if opts := stmt.LockAlg; opts != nil {
+		if opts.AlgorithmTp != ast.AlgorithmTypeDefault {
+			sql += ", ALGORITHM = " + opts.AlgorithmTp.String()
+		}
+		if opts.LockTp != ast.LockTypeDefault {
+			sql += ", LOCK = " + opts.LockTp.String()
+		}
+	}
+	return "建议改用 " + sql + ";"
 }
 
 func indexStmtToAlter(stmt ast.StmtNode) (*ast.AlterTableStmt, error) {

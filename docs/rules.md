@@ -43,6 +43,7 @@
 | ENABLE_COLUMN_TYPE_CHANGE_COMPATIBLE                 | 是否开启change列类型兼容模式                            |
 | ENABLE_INDEX_RENAME                  | 是否允许RENAME INDEX操作                      |
 | ENABLE_RENAME_TABLE_NAME             | 是否允许RENAME表名                            |
+| SUGGEST_RENAME_TABLE                 | 为 MySQL 单独的表改名操作提供 `RENAME TABLE` 建议，默认开启 |
 | ENABLE_DROP_TABLE                    | 是否允许DROP表                                |
 | ENABLE_TRUNCATE_TABLE                | 是否允许TRUNCATE表                            |
 
@@ -122,6 +123,7 @@ UPDATED_AT datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTA
 | CHECK_FULLTEXT_INDEX_PREFIX  | 是否启用全文索引前缀检查                                            |
 | FULLTEXT_INDEX_PREFIX        | 全文索引前缀检查                                                    |
 | MAX_INDEX_KEYS               | 检查二级索引的数量，包括唯一索引                                    |
+| SUGGEST_ALTER_TABLE_ADD_INDEX | 为 MySQL 独立的 `CREATE INDEX` 语句提供 `ALTER TABLE` 改写建议，默认开启 |
 | PRIMARYKEY_MAX_KEY_PARTS     | 检查主键数量                                                        |
 | N/A                          | 检查是否重复定义了索引                                              |
 | N/A                          | 创建索引时，指定的列必须存在                                        |

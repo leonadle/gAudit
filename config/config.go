@@ -84,6 +84,7 @@ type AuditConfiguration struct {
 	MAX_INDEX_KEYS                int    // 最多有N个索引,包括唯一索引/二级索引
 	ENABLE_INDEX_RENAME           bool   // 是否允许rename索引名
 	ENABLE_REDUNDANT_INDEX        bool   // 是否允许冗余索引
+	SUGGEST_ALTER_TABLE_ADD_INDEX bool   // 是否建议在MySQL中用ALTER TABLE添加索引
 	// ALTER
 	ENABLE_DROP_COLS               bool // 是否允许DROP列
 	ENABLE_DROP_INDEXES            bool // 是否允许DROP索引
@@ -91,6 +92,7 @@ type AuditConfiguration struct {
 	ENABLE_DROP_TABLE              bool // 是否允许DROP TABLE
 	ENABLE_TRUNCATE_TABLE          bool // 是否允许TRUNCATE TABLE
 	ENABLE_RENAME_TABLE_NAME       bool // 是否允许rename表名
+	SUGGEST_RENAME_TABLE           bool // 是否建议在MySQL中用RENAME TABLE改名
 	ENABLE_MYSQL_MERGE_ALTER_TABLE bool // MySQL同一个表的多个ALTER是否合并为单条语句
 	ENABLE_TIDB_MERGE_ALTER_TABLE  bool // 是否允许单条TiDB ALTER TABLE包含多个操作
 	// DML
@@ -168,12 +170,14 @@ func newAuditConfiguration() *AuditConfiguration {
 		MAX_INDEX_KEYS:                       12,
 		ENABLE_INDEX_RENAME:                  false,
 		ENABLE_REDUNDANT_INDEX:               false,
+		SUGGEST_ALTER_TABLE_ADD_INDEX:        true,
 		ENABLE_DROP_COLS:                     true,
 		ENABLE_DROP_INDEXES:                  true,
 		ENABLE_DROP_PRIMARYKEY:               false,
 		ENABLE_DROP_TABLE:                    true,
 		ENABLE_TRUNCATE_TABLE:                true,
 		ENABLE_RENAME_TABLE_NAME:             false,
+		SUGGEST_RENAME_TABLE:                 true,
 		ENABLE_MYSQL_MERGE_ALTER_TABLE:       true,
 		ENABLE_TIDB_MERGE_ALTER_TABLE:        true,
 		DML_MUST_HAVE_WHERE:                  true,

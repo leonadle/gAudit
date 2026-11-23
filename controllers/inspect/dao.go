@@ -118,19 +118,23 @@ func VerifyTable(table string, db *utils.DB, auditConfig *config.AuditConfigurat
 
 // 获取DB变量
 func GetDBVars(db *utils.DB) (map[string]string, error) {
-	result, err := db.Query("show variables where Variable_name in  ('innodb_large_prefix','version','character_set_database')")
+	result, err := db.Query("show variables where Variable_name in ('innodb_large_prefix','version','version_comment','character_set_database')")
 	if err != nil {
 		return nil, err
 	}
 	var data map[string]string = map[string]string{
-		"dbVersion":   "",
-		"dbCharset":   "utf8",
-		"largePrefix": "OFF",
+		"dbVersion":        "",
+		"dbVersionComment": "",
+		"dbCharset":        "utf8",
+		"largePrefix":      "OFF",
 	}
 	// [map[Value:utf8 Variable_name:character_set_database] map[Value:5.7.35-log Variable_name:version]]
 	for _, row := range *result {
 		if strings.EqualFold(row["Variable_name"].(string), "version") {
 			data["dbVersion"] = row["Value"].(string)
+		}
+		if strings.EqualFold(row["Variable_name"].(string), "version_comment") {
+			data["dbVersionComment"] = row["Value"].(string)
 		}
 		if strings.EqualFold(row["Variable_name"].(string), "character_set_database") {
 			data["dbCharset"] = row["Value"].(string)
