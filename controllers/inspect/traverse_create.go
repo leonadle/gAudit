@@ -249,6 +249,7 @@ type TraverseCreateTableColsOptions struct {
 func (c *TraverseCreateTableColsOptions) Enter(in ast.Node) (ast.Node, bool) {
 	if stmt, ok := in.(*ast.CreateTableStmt); ok {
 		c.Table = tableNameWithSchema(stmt.Table)
+		uniqueCols := singleUniqueColumns(uniqueIndexes(stmt.Cols, stmt.Constraints))
 		// 主键、自增键不检测默认值
 		func() {
 			// 从I_ID bigint unsigned NOT NULL AUTO_INCREMENT primary key COMMENT '自增ID' 提取主键
@@ -299,15 +300,16 @@ func (c *TraverseCreateTableColsOptions) Enter(in ast.Node) (ast.Node, bool) {
 			if !utils.IsContain(c.PrimaryKeys, col.Name.Name.O) {
 				c.Cols = append(c.Cols,
 					process.ColOptions{
-						Table:           c.Table,
-						Column:          col.Name.Name.O,
-						Tp:              col.Tp.GetType(),
-						Flen:            col.Tp.GetFlen(),
-						NotNullFlag:     NotNullFlag,
-						HasDefaultValue: HasDefaultValue,
-						DefaultValue:    DefaultValue,
-						DefaultIsNull:   DefaultIsNull,
-						HasComment:      HasComment,
+						Table:              c.Table,
+						Column:             col.Name.Name.O,
+						Tp:                 col.Tp.GetType(),
+						Flen:               col.Tp.GetFlen(),
+						SingleColumnUnique: uniqueCols[col.Name.Name.L],
+						NotNullFlag:        NotNullFlag,
+						HasDefaultValue:    HasDefaultValue,
+						DefaultValue:       DefaultValue,
+						DefaultIsNull:      DefaultIsNull,
+						HasComment:         HasComment,
 					})
 			}
 		}

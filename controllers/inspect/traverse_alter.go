@@ -301,13 +301,14 @@ type TraverseAlterTableAddColOptions struct {
 func (c *TraverseAlterTableAddColOptions) Enter(in ast.Node) (ast.Node, bool) {
 	if stmt, ok := in.(*ast.AlterTableStmt); ok {
 		c.Table = tableNameWithSchema(stmt.Table)
+		uniqueCols := singleUniqueColumns(addedUniqueIndexes(stmt))
 		for _, spec := range stmt.Specs {
 			switch spec.Tp {
 			case ast.AlterTableAddColumns:
 				c.IsMatch++
-				var NotNullFlag, HasDefaultValue, DefaultIsNull, isSkipType, HasComment bool
-				var DefaultValue interface{}
 				for _, col := range spec.NewColumns {
+					var NotNullFlag, HasDefaultValue, DefaultIsNull, isSkipType, HasComment bool
+					var DefaultValue interface{}
 					for _, opt := range col.Options {
 						switch opt.Tp {
 						case ast.ColumnOptionComment:
@@ -332,15 +333,16 @@ func (c *TraverseAlterTableAddColOptions) Enter(in ast.Node) (ast.Node, bool) {
 					if !isSkipType {
 						c.Cols = append(c.Cols,
 							process.ColOptions{
-								Table:           c.Table,
-								Column:          col.Name.Name.O,
-								Tp:              col.Tp.GetType(),
-								Flen:            col.Tp.GetFlen(),
-								NotNullFlag:     NotNullFlag,
-								HasDefaultValue: HasDefaultValue,
-								DefaultValue:    DefaultValue,
-								DefaultIsNull:   DefaultIsNull,
-								HasComment:      HasComment,
+								Table:              c.Table,
+								Column:             col.Name.Name.O,
+								Tp:                 col.Tp.GetType(),
+								Flen:               col.Tp.GetFlen(),
+								SingleColumnUnique: uniqueCols[col.Name.Name.L],
+								NotNullFlag:        NotNullFlag,
+								HasDefaultValue:    HasDefaultValue,
+								DefaultValue:       DefaultValue,
+								DefaultIsNull:      DefaultIsNull,
+								HasComment:         HasComment,
 							})
 					}
 				}
@@ -631,6 +633,7 @@ func (c *TraverseAlterTableDisabledIndexes) Leave(in ast.Node) (ast.Node, bool) 
 
 // TraverseAlterTableModifyColOptions
 type TraverseAlterTableModifyColOptions struct {
+	Stmt    *ast.AlterTableStmt
 	Table   string // 表名
 	IsMatch int    // 是否匹配当前规则
 	Cols    []process.ColOptions
@@ -638,6 +641,7 @@ type TraverseAlterTableModifyColOptions struct {
 
 func (c *TraverseAlterTableModifyColOptions) Enter(in ast.Node) (ast.Node, bool) {
 	if stmt, ok := in.(*ast.AlterTableStmt); ok {
+		c.Stmt = stmt
 		c.Table = tableNameWithSchema(stmt.Table)
 		for _, spec := range stmt.Specs {
 			if spec.Tp == ast.AlterTableModifyColumn {
@@ -693,6 +697,7 @@ func (c *TraverseAlterTableModifyColOptions) Leave(in ast.Node) (ast.Node, bool)
 
 // TraverseAlterTableChangeColOptions
 type TraverseAlterTableChangeColOptions struct {
+	Stmt    *ast.AlterTableStmt
 	Table   string // 表名
 	IsMatch int    // 是否匹配当前规则
 	Cols    []process.ColOptions
@@ -700,6 +705,7 @@ type TraverseAlterTableChangeColOptions struct {
 
 func (c *TraverseAlterTableChangeColOptions) Enter(in ast.Node) (ast.Node, bool) {
 	if stmt, ok := in.(*ast.AlterTableStmt); ok {
+		c.Stmt = stmt
 		c.Table = tableNameWithSchema(stmt.Table)
 		for _, spec := range stmt.Specs {
 			if spec.Tp == ast.AlterTableChangeColumn {

@@ -507,6 +507,9 @@ func LogicAlterTableModifyColOptions(v *TraverseAlterTableModifyColOptions, r *R
 	switch audit := audit.(type) {
 	case *config.Audit:
 		(audit.TiStmt[0]).Accept(vAudit)
+		if source, ok := audit.TiStmt[0].(*ast.CreateTableStmt); ok {
+			r.checkRequiredUniqueColumns(v.Stmt, source, v.Cols)
+		}
 	}
 	var vCols []string
 	for _, vCol := range vAudit.Cols {
@@ -569,6 +572,9 @@ func LogicAlterTableChangeColOptions(v *TraverseAlterTableChangeColOptions, r *R
 	switch audit := audit.(type) {
 	case *config.Audit:
 		(audit.TiStmt[0]).Accept(vAudit)
+		if source, ok := audit.TiStmt[0].(*ast.CreateTableStmt); ok {
+			r.checkRequiredUniqueColumns(v.Stmt, source, v.Cols)
+		}
 	}
 	var vCols []string
 	for _, vCol := range vAudit.Cols {

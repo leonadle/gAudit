@@ -65,6 +65,10 @@ func AlterTableRules() []Rule {
 			CheckFunc: (*Rule).RuleAlterTableAddConstraint,
 		},
 		{
+			Hint:      "AlterTable#新增唯一索引存量数据检查",
+			CheckFunc: (*Rule).RuleAlterUniqueIndexData,
+		},
+		{
 			Hint:      "AlterTable#Add重复索引检查",
 			CheckFunc: (*Rule).RuleAlterTableAddIndexRepeatDefine,
 		},

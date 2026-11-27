@@ -22,17 +22,18 @@ import (
 
 // 检查列的属性
 type ColOptions struct {
-	Table           string      // 表名
-	OldColumn       string      // 旧列, CHANGE [COLUMN] old_col_name new_col_name中的old_col_name
-	Column          string      // 列名
-	Tp              byte        // 列类型
-	Flen            int         // 类型长度
-	NotNullFlag     bool        // 列是否NOT NULL
-	HasDefaultValue bool        // 列是否有默认值
-	DefaultValue    interface{} // 列的默认值
-	DefaultIsNull   bool        // 列默认值是否为NULL
-	HasComment      bool        // 是否有注释
-	AuditConfig     *config.AuditConfiguration
+	Table              string // 表名
+	OldColumn          string // 旧列, CHANGE [COLUMN] old_col_name new_col_name中的old_col_name
+	Column             string // 列名
+	Tp                 byte   // 列类型
+	Flen               int    // 类型长度
+	SingleColumnUnique bool
+	NotNullFlag        bool        // 列是否NOT NULL
+	HasDefaultValue    bool        // 列是否有默认值
+	DefaultValue       interface{} // 列的默认值
+	DefaultIsNull      bool        // 列默认值是否为NULL
+	HasComment         bool        // 是否有注释
+	AuditConfig        *config.AuditConfiguration
 }
 
 // 检查列名长度
@@ -116,6 +117,10 @@ func (c *ColOptions) CheckColumnNotAllowedType() error {
 
 // 检查列not null
 func (c *ColOptions) CheckColumnNotNull() error {
+	// 不合法的定义`NOT NULL DEFAULT NULL`
+	if c.NotNullFlag && c.HasDefaultValue && c.DefaultIsNull {
+		return fmt.Errorf("列`%s`不能定义`NOT NULL DEFAULT NULL`[表`%s`]", c.Column, c.Table)
+	}
 	if !c.AuditConfig.ENABLE_COLUMN_NOT_NULL {
 		return nil
 	}
@@ -128,10 +133,6 @@ func (c *ColOptions) CheckColumnNotNull() error {
 	// 列必须定义NOT NULL
 	if !utils.IsByteContain(allowNULLType, c.Tp) && !c.NotNullFlag {
 		return fmt.Errorf("列`%s`必须定义为`NOT NULL`[表`%s`]", c.Column, c.Table)
-	}
-	// 不合法的定义`NOT NULL DEFAULT NULL`
-	if c.NotNullFlag && c.HasDefaultValue && c.DefaultIsNull {
-		return fmt.Errorf("列`%s`不能定义`NOT NULL DEFAULT NULL`[表`%s`]", c.Column, c.Table)
 	}
 	return nil
 }
@@ -146,7 +147,8 @@ func (c *ColOptions) CheckColumnDefaultValue() error {
 		}
 	}
 	// 列需要设置默认值
-	if c.AuditConfig.CHECK_COLUMN_DEFAULT_VALUE && !c.HasDefaultValue && !utils.IsByteContain(cannotSetDefaultValueType, c.Tp) {
+	requiresDefault := c.AuditConfig.CHECK_COLUMN_DEFAULT_VALUE && !(c.NotNullFlag && c.SingleColumnUnique)
+	if requiresDefault && !c.HasDefaultValue && !utils.IsByteContain(cannotSetDefaultValueType, c.Tp) {
 		return fmt.Errorf("列`%s`需要设置一个默认值[表`%s`]", c.Column, c.Table)
 	}
 	// 检查默认值(有默认值、且不为NULL)和数据类型是否匹配，Invalid default value
